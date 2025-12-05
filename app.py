@@ -1,61 +1,77 @@
 import streamlit as st
 import pandas as pd
 import joblib
-import numpy as np
 
-# -----------------------------
-# Load your trained ML model
-# -----------------------------
+# Load Model
 model = joblib.load("fintech_xgb_model.pkl")
 
-st.title("Fintech Customer Enrollment Prediction")
-st.write("Fill the customer details below to predict if the user will enroll.")
+st.title("Fintech Enrollment Prediction")
+st.write("Provide all user activity features below.")
 
-# ----------------------------------
-# 1. Sidebar User Input Form
-# ----------------------------------
-st.sidebar.header("Customer Input Features")
+# ----------------------------------------------------
+# Define ALL 49 FEATURES EXPECTED BY THE TRAINED MODEL
+# ----------------------------------------------------
+feature_names = [
+    'dayofweek', 'hour', 'age', 'numscreens', 'minigame', 'used_premium_feature',
+    'liked', 'location', 'Institutions', 'VerifyPhone', 'BankVerification',
+    'VerifyDateOfBirth', 'ProfilePage', 'VerifyCountry', 'Cycle', 'idscreen', 'Splash',
+    'RewardsContainer', 'EditProfile', 'Finances', 'Alerts', 'Leaderboard',
+    'VerifyMobile', 'VerifyHousing', 'RewardDetail', 'VerifyHousingAmount',
+    'ProfileMaritalStatus', 'ProfileChildren ', 'ProfileEducation',
+    'ProfileEducationMajor', 'Rewards', 'AccountView', 'VerifyAnnualIncome',
+    'VerifyIncomeType', 'ProfileJobTitle', 'Login', 'ProfileEmploymentLength',
+    'WebView', 'SecurityModal', 'ResendToken', 'TransactionList', 'NetworkFailure',
+    'ListPicker', 'remain_screen_list', 'saving_screens_count', 'credit_screens_count',
+    'cc_screens_count', 'loan_screens_count'
+]
 
-def user_input():
-    # Put ONLY the features used in your model
-    # Add all 48 features if needed
+# ----------------------------------------------------
+# Build Streamlit Inputs Dynamically
+# ----------------------------------------------------
+user_data = {}
 
-    age = st.sidebar.number_input("Age", 18, 100, 30)
-    income = st.sidebar.number_input("Monthly Income", 0, 1000000, 50000)
-    credit_score = st.sidebar.number_input("Credit Score", 300, 900, 650)
-    days_since_first_open = st.sidebar.number_input("Days since first app open", 0, 365, 10)
-    num_sessions = st.sidebar.number_input("Number of app sessions", 0, 500, 5)
+st.header("Enter all Features")
 
-    # IMPORTANT:
-    # Add all features your XGB model was trained on
-    # Example is small — replace with your actual column names
+for feature in feature_names:
+    # Intelligent defaults based on type
+    if feature in ['dayofweek', 'hour', 'age', 'numscreens', 'remain_screen_list',
+                   'saving_screens_count', 'credit_screens_count', 'cc_screens_count',
+                   'loan_screens_count']:
+        user_data[feature] = st.number_input(feature, min_value=0, value=0)
 
-    data = {
-        "age": age,
-        "income": income,
-        "credit_score": credit_score,
-        "days_since_first_open": days_since_first_open,
-        "num_sessions": num_sessions
-    }
+    elif feature in ['minigame', 'used_premium_feature', 'liked']:
+        user_data[feature] = st.selectbox(feature, [0, 1])
 
-    return pd.DataFrame([data])
+    elif feature in ['location', 'Institutions', 'VerifyPhone', 'BankVerification',
+                     'VerifyDateOfBirth', 'ProfilePage', 'VerifyCountry', 'Cycle',
+                     'idscreen', 'Splash', 'RewardsContainer', 'EditProfile',
+                     'Finances', 'Alerts', 'Leaderboard', 'VerifyMobile',
+                     'VerifyHousing', 'RewardDetail', 'VerifyHousingAmount',
+                     'ProfileMaritalStatus', 'ProfileChildren ', 'ProfileEducation',
+                     'ProfileEducationMajor', 'Rewards', 'AccountView',
+                     'VerifyAnnualIncome', 'VerifyIncomeType', 'ProfileJobTitle',
+                     'Login', 'ProfileEmploymentLength', 'WebView',
+                     'SecurityModal', 'ResendToken', 'TransactionList',
+                     'NetworkFailure', 'ListPicker']:
+        user_data[feature] = st.selectbox(feature, [0, 1])
 
-input_df = user_input()
+    else:
+        user_data[feature] = st.number_input(feature, value=0)
 
-# ----------------------------------
-# 2. Show input for verification
-# ----------------------------------
-st.subheader("Customer Input Data")
+# Convert to DataFrame
+input_df = pd.DataFrame([user_data])
+
+st.subheader("Input Data")
 st.dataframe(input_df)
 
-# ----------------------------------
-# 3. Prediction
-# ----------------------------------
+# ----------------------------------------------------
+# Prediction
+# ----------------------------------------------------
 if st.button("Predict Enrollment"):
-    prediction = model.predict(input_df)
-    pred_prob = model.predict_proba(input_df)[0][1]
+    pred = model.predict(input_df)[0]
+    prob = model.predict_proba(input_df)[0][1]
 
-    if prediction[0] == 1:
-        st.success(f"User is **likely to ENROLL** (Probability: {pred_prob:.2f})")
+    if pred == 1:
+        st.success(f"Likely to ENROLL (Probability: {prob:.2f})")
     else:
-        st.error(f"User is **unlikely to enroll** (Probability: {pred_prob:.2f})")
+        st.error(f"Unlikely to Enroll (Probability: {prob:.2f})")
